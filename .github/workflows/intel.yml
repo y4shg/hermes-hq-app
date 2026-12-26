@@ -24,6 +24,31 @@ jobs:
         working-directory: v2
         run: npm ci
 
+      - name: Skip the macOS 27 Siri feature
+        working-directory: v2
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          def patch(path, old, new, count=1):
+              file = Path(path)
+              text = file.read_text()
+              text, found = re.subn(old, new, text, flags=re.S | re.M)
+              if found != count:
+                  raise SystemExit(f"{path} has changed upstream; update this patch")
+              file.write_text(text)
+
+          patch("electron/mac/ReminderTasks.swift",
+                r"^#if canImport\(GeoToolbox\)$",
+                "#if canImport(GeoToolbox) && compiler(>=6.4)", 2)
+          patch("scripts/build-mac-access.mjs", r"length !== 11 ", "length !== 10 ")
+          patch("scripts/check-mac-shortcuts.swift",
+                r"expected\.union\(\[schema\]\)", "expected")
+          patch("scripts/check-mac-shortcuts.swift",
+                r"^guard let reminder = actions\[schema\].*?(?=^// Its type only exists)", "")
+          PY
+
       - name: Package app
         working-directory: v2
         run: npm run package
