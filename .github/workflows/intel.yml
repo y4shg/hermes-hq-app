@@ -1,0 +1,42 @@
+name: Build HQ 2 (Intel Mac)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: mrcharlesiv/hermes-hq-app
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        working-directory: v2
+        run: npm ci
+
+      - name: Package app
+        working-directory: v2
+        run: npm run package
+
+      - name: Check architecture and zip
+        working-directory: v2
+        run: |
+          APP="release/HQ Bot-darwin-x64/HQ Bot.app"
+          lipo -archs "$APP/Contents/MacOS/HQ Bot"
+          ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/HQ-Bot-intel.zip"
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: HQ-Bot-intel
+          path: ${{ runner.temp }}/HQ-Bot-intel.zip
+          if-no-files-found: error
